@@ -418,6 +418,7 @@ static void sig_raise(int code, Value payload) {
 }
 
 static void eym_exit_msg(const char* msg) {
+    fflush(stdout);
     fprintf(stderr, "%s: %s\n", eym_filename, msg);
     exit(1);
 }
@@ -479,9 +480,11 @@ static void eym_uncaught(int code, Value payload) {
             msg_owned = vtostr(&payload, 0);
         }
         if (msg_owned) msg = msg_owned;
+        fflush(stdout);
         fprintf(stderr, "%s: uncaught %s: %s\n", eym_filename, type, msg);
         exit(1);
     }
+    fflush(stdout);
     fprintf(stderr, "%s: uncaught error\n", eym_filename);
     exit(1);
 }
