@@ -517,7 +517,7 @@ impl Codegen {
         Ok(())
     }
 
-    fn gen_try(
+        fn gen_try(
         &mut self,
         body: &Block,
         catches: &[CatchClause],
@@ -528,17 +528,14 @@ impl Codegen {
     ) -> Result<(), CodegenError> {
         let k = self.tmp("try");
         if catches.is_empty() {
-            let finally_code = {
-                self.ctx().finally_stack.push(String::new()); 
-                let mut fc = String::new();
-                self.gen_block(finally_block.unwrap(), &mut fc, 0)?;
-                self.ctx().finally_stack.pop();
-                fc
-            };
+            let mut finally_code = String::new();
+            self.gen_block(finally_block.unwrap(), &mut finally_code, 0)?;
+            self.ctx().finally_stack.push(finally_code.clone());
             Self::ind(out, indent, "{");
             Self::ind(out, indent, &format!("SigFrame __f_{}; __f_{}.prev = sig_top; sig_top = &__f_{};", k, k, k));
             Self::ind(out, indent, &format!("if (setjmp(__f_{}.jb) == 0) {{", k));
             self.gen_block(body, out, indent + 1)?;
+            self.ctx().finally_stack.pop();
             Self::ind(out, indent, &format!("sig_top = __f_{}.prev;", k));
             out.push_str(&Self::indent_text(&finally_code, indent + 1));
             Self::ind(out, indent, "} else {");
@@ -551,6 +548,9 @@ impl Codegen {
             return Ok(());
         }
 
+        let mut finally_code = String::new();
+        self.gen_block(finally_block.unwrap_or(&Vec::new()), &mut finally_code, 0)?;
+        self.ctx().finally_stack.push(finally_code.clone());
         let mut catch_code = String::new();
         let mut first = true;
         for cc in catches {
@@ -579,6 +579,7 @@ impl Codegen {
         Self::ind(&mut catch_code, 0, "else {");
         Self::ind(&mut catch_code, 1, "sig_raise(sig_code, sig_payload);");
         Self::ind(&mut catch_code, 0, "}");
+        self.ctx().finally_stack.pop();
 
         if finally_block.is_none() {
             Self::ind(out, indent, "{");
@@ -595,13 +596,6 @@ impl Codegen {
             return Ok(());
         }
 
-        let finally_code = {
-            self.ctx().finally_stack.push(String::new());
-            let mut fc = String::new();
-            self.gen_block(finally_block.unwrap(), &mut fc, 0)?;
-            self.ctx().finally_stack.pop();
-            fc
-        };
         let kf = self.tmp("fin");
         Self::ind(out, indent, "{");
         Self::ind(out, indent, &format!("SigFrame __f_{}; __f_{}.prev = sig_top; sig_top = &__f_{};", kf, kf, kf));
