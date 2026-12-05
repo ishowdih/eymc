@@ -1,4 +1,4 @@
-# eymc — an AOT compiler for the eymenium language
+# eymc — an AOT compiler for the [eymenium](https://eymenium.pages.dev) language
 
 `eymc` is an ahead-of-time compiler for **eymenium** (a Python-like language with
 custom keywords). It transpiles an `.eym` program to C, embeds a small C runtime,
